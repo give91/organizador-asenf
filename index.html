@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#667eea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Organizador">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Organizador ASENF</title>
+<style>
+  :root {
+    --purple: #667eea;
+    --purple2: #764ba2;
+    --teal: #38b2ac;
+    --teal2: #2c7a7b;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #2d3748;
+    --muted: #718096;
+    --danger: #fc8181;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: calc(70px + var(--safe-bottom)); }
+
+  /* HEADER */
+  header { background: linear-gradient(135deg, var(--purple), var(--purple2)); color: white; padding: 20px 16px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  header h1 { font-size: 1.1rem; font-weight: 800; }
+  header p { font-size: 0.72rem; opacity: 0.85; margin-top: 2px; }
+  .notif-btn { background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 50%; width: 38px; height: 38px; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e2e8f0; display: flex; z-index: 200; padding-bottom: var(--safe-bottom); box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px 8px; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 0.65rem; font-weight: 600; gap: 3px; transition: color 0.2s; }
+  .nav-btn .icon { font-size: 1.3rem; }
+  .nav-btn.active { color: var(--purple); }
+  .nav-btn.active .icon { transform: scale(1.15); }
+
+  /* SECTIONS */
+  .section { display: none; padding: 16px; }
+  .section.active { display: block; }
+
+  /* SEARCH */
+  .search-bar { position: relative; margin-bottom: 14px; }
+  .search-bar input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 0.9rem; background: white; color: var(--text); }
+  .search-bar input:focus { outline: none; border-color: var(--purple); }
+  .search-bar .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; }
+
+  /* CARDS */
+  .cards-list { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-left: 4px solid #ccc; }
+  .card.operativos { border-left-color: var(--purple); }
+  .card.deportivas { border-left-color: var(--teal); }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .card-header h3 { font-size: 0.95rem; font-weight: 700; flex: 1; line-height: 1.3; }
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; margin-left: 8px; }
+  .icon-btn { background: none; border: none; cursor: pointer; font-size: 1rem; padding: 2px; }
+  .icon-btn.del { color: var(--danger); }
+  .icon-btn.remind { color: #f6ad55; }
+
+  .card-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card-fields .full { grid-column: 1 / -1; }
+  .field label { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 4px; }
+  .field select, .field input { width: 100%; padding: 7px 8px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.82rem; color: var(--text); background: #fafafa; appearance: none; -webkit-appearance: none; }
+  .field select:focus, .field input:focus { outline: none; border-color: var(--purple); }
+
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; margin-bottom: 10px; }
+  .badge-pend { background: #fed7d7; color: #c53030; }
+  .badge-prog { background: #fef3c7; color: #92400e; }
+  .badge-done { background: #c6f6d5; color: #276749; }
+
+  /* FAB */
+  .fab { position: fixed; bottom: calc(76px + var(--safe-bottom)); right: 20px; width: 54px; height: 54px; border-radius: 50%; border: none; color: white; font-size: 1.6rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(102,126,234,0.5); z-index: 150; transition: transform 0.2s; }
+  .fab.purple { background: linear-gradient(135deg, var(--purple), var(--purple2)); }
+  .fab.teal   { background: linear-gradient(135deg, var(--teal), var(--teal2)); box-shadow: 0 4px 16px rgba(56,178,172,0.5); }
+  .fab:active { transform: scale(0.93); }
+
+  /* CALENDAR */
+  .cal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .month-card { background: white; border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .month-card h4 { font-size: 0.8rem; font-weight: 800; color: var(--purple); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+  .month-item { font-size: 0.75rem; padding: 3px 0; color: var(--text); border-bottom: 1px dashed #f0f4f8; line-height: 1.3; }
+  .month-item .time-tag { color: var(--purple); font-weight: 700; font-size: 0.7rem; }
+  .month-empty { font-size: 0.72rem; color: #cbd5e0; font-style: italic; }
+
+  /* RESUMEN */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: white; border-radius: 14px; padding: 18px 12px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .stat-card .num { font-size: 2rem; font-weight: 900; }
+  .stat-card .lbl { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+  .progress-wrap { background: white; border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .progress-wrap h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 12px; }
+  .prog-bar { height: 12px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--teal)); border-radius: 6px; transition: width 0.6s ease; }
+  .prog-text { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+  /* RECORDATORIOS */
+  .remind-section { margin-top: 16px; }
+  .remind-section h2 { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 10px; }
+  .remind-item { background: white; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center; }
+  .remind-item .ri-name { font-size: 0.88rem; font-weight: 700; }
+  .remind-item .ri-time { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .remind-item .ri-badge { font-size: 0.7rem; padding: 3px 8px; border-radius: 10px; font-weight: 700; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-state .es-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty-state p { font-size: 0.85rem; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 24px 24px 0 0; padding: 24px 20px calc(20px + var(--safe-bottom)); width: 100%; max-height: 90vh; overflow-y: auto; animation: slideUp .25s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 40px; height: 4px; background: #e2e8f0; border-radius: 2px; margin: 0 auto 20px; }
+  .modal h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: 6px; }
+  .modal .subtitle { font-size: 0.82rem; color: var(--muted); margin-bottom: 20px; }
+  .modal-field { margin-bottom: 14px; }
+  .modal-field label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 6px; }
+  .modal-field input, .modal-field select { width: 100%; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 0.95rem; color: var(--text); background: white; }
+  .modal-field input:focus, .modal-field select:focus { outline: none; border-color: var(--purple); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-cancel { flex: 1; padding: 13px; background: #e2e8f0; color: var(--text); border: none; border-radius: 12px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+  .btn-ok { flex: 2; padding: 13px; color: white; border: none; border-radius: 12px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+  .btn-ok.purple { background: linear-gradient(135deg, var(--purple), var(--purple2)); }
+  .btn-ok.teal   { background: linear-gradient(135deg, var(--teal), var(--teal2)); }
+
+  /* REMIND MODAL */
+  .remind-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 600; align-items: flex-end; }
+  .remind-modal-overlay.open { display: flex; }
+
+  /* Install banner */
+  .install-banner { background: linear-gradient(135deg, var(--purple), var(--purple2)); color: white; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .install-banner p { font-size: 0.82rem; line-height: 1.4; flex: 1; }
+  .install-banner strong { display: block; font-size: 0.9rem; margin-bottom: 2px; }
+  .install-banner button { background: white; color: var(--purple); border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer; flex-shrink: 0; }
+  .install-banner .close-banner { background: none; color: white; padding: 4px; font-size: 1rem; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- Install banner -->
+<div class="install-banner" id="installBanner" style="display:none">
+  <div>
+    <strong>📲 Instalar app</strong>
+    <p>Instala el Organizador en tu pantalla de inicio para acceder sin navegador</p>
+  </div>
+  <button onclick="installApp()">Instalar</button>
+  <button class="close-banner" onclick="document.getElementById('installBanner').style.display='none'">✕</button>
+</div>
+
+<header>
+  <div>
+    <h1>📅 Organizador ASENF</h1>
+    <p id="headerSub">Operativos y actividades deportivas</p>
+  </div>
+  <button class="notif-btn" onclick="requestNotifPermission()" title="Activar notificaciones">🔔</button>
+</header>
+
+<!-- SECTIONS -->
+<div id="sec-operativos" class="section active">
+  <div class="search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Buscar operativo..." oninput="filterCards('operativos',this.value)">
+  </div>
+  <div class="cards-list" id="listOperativos"></div>
+</div>
+
+<div id="sec-deportivas" class="section">
+  <div class="search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Buscar actividad..." oninput="filterCards('deportivas',this.value)">
+  </div>
+  <div class="cards-list" id="listDeportivas"></div>
+</div>
+
+<div id="sec-calendario" class="section">
+  <div class="cal-grid" id="calGrid"></div>
+</div>
+
+<div id="sec-resumen" class="section">
+  <div class="stats-grid" id="statsGrid"></div>
+  <div class="progress-wrap">
+    <h3>Progreso general del año</h3>
+    <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <p class="prog-text" id="progText"></p>
+  </div>
+  <div class="remind-section">
+    <h2>🔔 Próximos recordatorios</h2>
+    <div id="remindList"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showTab('operativos',this)">
+    <span class="icon">🏛️</span><span>Operativos</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('deportivas',this)">
+    <span class="icon">🏃</span><span>Deportivas</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('calendario',this)">
+    <span class="icon">🗓️</span><span>Calendario</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('resumen',this)">
+    <span class="icon">📊</span><span>Resumen</span>
+  </button>
+</nav>
+
+<!-- FAB -->
+<button class="fab purple" id="fab" onclick="openAddModal()">＋</button>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addModal" onclick="closeAddModalOutside(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="addModalTitle">Nueva actividad</h2>
+    <p class="subtitle" id="addModalSub"></p>
+    <div class="modal-field">
+      <label>Nombre</label>
+      <input type="text" id="addName" placeholder="Nombre de la actividad..." onkeydown="if(event.key==='Enter') confirmAdd()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn-ok purple" id="addConfirmBtn" onclick="confirmAdd()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- REMIND MODAL -->
+<div class="modal-overlay" id="remindModal" onclick="closeRemindModalOutside(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>🔔 Configurar recordatorio</h2>
+    <p class="subtitle" id="remindModalSub"></p>
+    <div class="modal-field">
+      <label>Fecha del recordatorio</label>
+      <input type="date" id="remindDate">
+    </div>
+    <div class="modal-field">
+      <label>Hora</label>
+      <input type="time" id="remindTime" value="09:00">
+    </div>
+    <div class="modal-field">
+      <label>Mensaje personalizado (opcional)</label>
+      <input type="text" id="remindMsg" placeholder="Ej: Preparar materiales para...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeRemindModal()">Cancelar</button>
+      <button class="btn-ok purple" onclick="confirmRemind()">Guardar recordatorio</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────
+const BASE = {
+  operativos: ["Registro civil","Masajes","Operativo oftalmológico","Feria de las pulgas ASENF","Operativo PIMES","FALP","Showroom (mayo)","Operativo legal","Operativo mascotas","Operativo salud preventiva con salud funcionaria","Chocolatada invierno"],
+  deportivas: ["SUP","Running","Roller","Trekking cerro grande","Sportlife","Natación","Surf","Yoga"]
+};
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const MESES_NUM = ["01","02","03","04","05","06","07","08","09","10","11","12"];
+
+const getLists = () => { try { return JSON.parse(localStorage.getItem('actLists')) || { operativos:[...BASE.operativos], deportivas:[...BASE.deportivas] }; } catch(e){ return { operativos:[...BASE.operativos], deportivas:[...BASE.deportivas] }; } };
+const saveLists = l => localStorage.setItem('actLists', JSON.stringify(l));
+const getState = () => { try { return JSON.parse(localStorage.getItem('actState')) || {}; } catch(e){ return {}; } };
+const saveState = s => localStorage.setItem('actState', JSON.stringify(s));
+const getReminders = () => { try { return JSON.parse(localStorage.getItem('reminders')) || {}; } catch(e){ return {}; } };
+const saveReminders = r => localStorage.setItem('reminders', JSON.stringify(r));
+
+// ── Current tab ───────────────────────────────────────────────
+let currentTab = 'operativos';
+
+function showTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + tab).classList.add('active');
+  btn.classList.add('active');
+  // FAB color
+  const fab = document.getElementById('fab');
+  if(tab === 'deportivas') { fab.className = 'fab teal'; fab.style.display='flex'; }
+  else if(tab === 'operativos') { fab.className = 'fab purple'; fab.style.display='flex'; }
+  else { fab.style.display='none'; }
+  if(tab === 'calendario') renderCalendar();
+  if(tab === 'resumen') renderResumen();
+}
+
+// ── Card rendering ────────────────────────────────────────────
+function makeCard(nombre, tipo) {
+  const st = getState();
+  const reminders = getReminders();
+  const key = tipo + '_' + nombre;
+  const data = st[key] || { estado:'pendiente', fecha:'', mes:'', notas:'', horario:'' };
+  const remind = reminders[key];
+  const safe = nombre.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+
+  const badgeClass = { pendiente:'badge-pend', 'en progreso':'badge-prog', realizado:'badge-done' }[data.estado];
+  const badgeLabel = { pendiente:'⏳ Pendiente', 'en progreso':'🔄 En progreso', realizado:'✅ Realizado' }[data.estado];
+
+  const div = document.createElement('div');
+  div.className = 'card ' + tipo;
+  div.dataset.nombre = nombre.toLowerCase();
+  div.innerHTML = `
+    <div class="card-header">
+      <div>
+        <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+        <h3>${nombre}</h3>
+      </div>
+      <div class="card-actions">
+        <button class="icon-btn remind" title="Recordatorio" onclick="openRemindModal('${safe}','${tipo}')">🔔${remind?'<sup style=font-size:0.5rem;color:#e53e3e>●</sup>':''}</button>
+        <button class="icon-btn del" title="Eliminar" onclick="deleteActivity('${tipo}','${safe}')">🗑</button>
+      </div>
+    </div>
+    <div class="card-fields">
+      <div class="field">
+        <label>Mes</label>
+        <select onchange="upd('${key}','mes',this.value)">
+          <option value="">— Sin asignar —</option>
+          ${MESES.map(m=>`<option value="${m}" ${data.mes===m?'selected':''}>${m}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Horario</label>
+        <input type="time" value="${data.horario||''}" onchange="upd('${key}','horario',this.value)">
+      </div>
+      <div class="field">
+        <label>Fecha exacta</label>
+        <input type="date" value="${data.fecha||''}" onchange="upd('${key}','fecha',this.value)">
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <select onchange="upd('${key}','estado',this.value);renderAll()">
+          <option value="pendiente" ${data.estado==='pendiente'?'selected':''}>⏳ Pendiente</option>
+          <option value="en progreso" ${data.estado==='en progreso'?'selected':''}>🔄 En progreso</option>
+          <option value="realizado" ${data.estado==='realizado'?'selected':''}>✅ Realizado</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Notas</label>
+        <input type="text" placeholder="Agregar nota..." value="${data.notas||''}" onchange="upd('${key}','notas',this.value)">
+      </div>
+    </div>
+  `;
+  return div;
+}
+
+function upd(key, field, value) {
+  const st = getState();
+  if(!st[key]) st[key] = { estado:'pendiente', fecha:'', mes:'', notas:'', horario:'' };
+  st[key][field] = value;
+  saveState(st);
+}
+
+function filterCards(tipo, q) {
+  const listId = tipo === 'operativos' ? 'listOperativos' : 'listDeportivas';
+  document.querySelectorAll('#' + listId + ' .card').forEach(card => {
+    card.style.display = card.dataset.nombre.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+function deleteActivity(tipo, nombre) {
+  if(!confirm(`¿Eliminar "${nombre}"?`)) return;
+  const lists = getLists();
+  lists[tipo] = lists[tipo].filter(n => n !== nombre);
+  saveLists(lists);
+  const st = getState(); delete st[tipo+'_'+nombre]; saveState(st);
+  const rem = getReminders(); delete rem[tipo+'_'+nombre]; saveReminders(rem);
+  renderAll();
+}
+
+// ── Add modal ─────────────────────────────────────────────────
+let addTipo = 'operativos';
+function openAddModal() {
+  addTipo = currentTab;
+  document.getElementById('addModalTitle').textContent = addTipo === 'operativos' ? '➕ Nuevo operativo' : '➕ Nueva actividad deportiva';
+  document.getElementById('addModalSub').textContent = addTipo === 'operativos' ? 'Agrega un nuevo operativo a tu lista.' : 'Agrega una nueva actividad deportiva.';
+  document.getElementById('addConfirmBtn').className = 'btn-ok ' + (addTipo === 'operativos' ? 'purple' : 'teal');
+  document.getElementById('addName').value = '';
+  document.getElementById('addModal').classList.add('open');
+  setTimeout(() => document.getElementById('addName').focus(), 300);
+}
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+function closeAddModalOutside(e) { if(e.target.id==='addModal') closeAddModal(); }
+function confirmAdd() {
+  const nombre = document.getElementById('addName').value.trim();
+  if(!nombre) return;
+  const lists = getLists();
+  if(lists[addTipo].includes(nombre)) { alert('Ya existe esa actividad.'); return; }
+  lists[addTipo].push(nombre);
+  saveLists(lists);
+  closeAddModal();
+  renderAll();
+}
+
+// ── Remind modal ──────────────────────────────────────────────
+let remindKey = '';
+function openRemindModal(nombre, tipo) {
+  remindKey = tipo + '_' + nombre;
+  document.getElementById('remindModalSub').textContent = `Recordatorio para: ${nombre}`;
+  const rem = getReminders();
+  const existing = rem[remindKey];
+  document.getElementById('remindDate').value = existing?.date || '';
+  document.getElementById('remindTime').value = existing?.time || '09:00';
+  document.getElementById('remindMsg').value = existing?.msg || '';
+  document.getElementById('remindModal').classList.add('open');
+}
+function closeRemindModal() { document.getElementById('remindModal').classList.remove('open'); }
+function closeRemindModalOutside(e) { if(e.target.id==='remindModal') closeRemindModal(); }
+
+function confirmRemind() {
+  const date = document.getElementById('remindDate').value;
+  const time = document.getElementById('remindTime').value;
+  const msg  = document.getElementById('remindMsg').value.trim();
+  if(!date || !time) { alert('Por favor selecciona fecha y hora.'); return; }
+  const rem = getReminders();
+  rem[remindKey] = { date, time, msg };
+  saveReminders(rem);
+  scheduleNotification(remindKey, date, time, msg);
+  closeRemindModal();
+  renderAll();
+  alert('✅ Recordatorio guardado para ' + date + ' a las ' + time);
+}
+
+// ── Notifications ─────────────────────────────────────────────
+async function requestNotifPermission() {
+  if(!('Notification' in window)) { alert('Tu navegador no soporta notificaciones.'); return; }
+  const perm = await Notification.requestPermission();
+  if(perm === 'granted') {
+    alert('✅ Notificaciones activadas. Ahora puedes configurar recordatorios en cada actividad.');
+    rescheduleAll();
+  } else {
+    alert('❌ Notificaciones bloqueadas. Actívalas en la configuración de tu navegador.');
+  }
+}
+
+function scheduleNotification(key, date, time, msg) {
+  if(Notification.permission !== 'granted') return;
+  const when = new Date(date + 'T' + time + ':00');
+  const delay = when - Date.now();
+  if(delay <= 0) return;
+  const st = getState();
+  const nombre = key.split('_').slice(1).join('_');
+  const title = '📅 ' + nombre;
+  const body = msg || `Tienes programado: ${nombre}`;
+  if('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage({ type:'SCHEDULE_NOTIFICATION', delay, title, body, tag: key });
+  } else {
+    setTimeout(() => new Notification(title, { body, icon: 'icon-192.png' }), delay);
+  }
+}
+
+function rescheduleAll() {
+  const rem = getReminders();
+  Object.entries(rem).forEach(([key, r]) => scheduleNotification(key, r.date, r.time, r.msg));
+}
+
+// ── Render ────────────────────────────────────────────────────
+function renderList(listId, lista, tipo) {
+  const el = document.getElementById(listId);
+  el.innerHTML = '';
+  if(!lista.length) {
+    el.innerHTML = '<div class="empty-state"><div class="es-icon">📭</div><p>No hay actividades. Pulsa ＋ para agregar.</p></div>';
+    return;
+  }
+  lista.forEach(n => el.appendChild(makeCard(n, tipo)));
+}
+
+function renderCalendar() {
+  const st = getState();
+  const lists = getLists();
+  const calGrid = document.getElementById('calGrid');
+  calGrid.innerHTML = '';
+  const all = [...lists.operativos.map(n=>({n,t:'operativos'})), ...lists.deportivas.map(n=>({n,t:'deportivas'}))];
+  MESES.forEach(mes => {
+    const div = document.createElement('div');
+    div.className = 'month-card';
+    const items = all.filter(({n,t}) => st[t+'_'+n]?.mes === mes);
+    div.innerHTML = `<h4>${mes}</h4>` + (items.length
+      ? items.map(({n,t})=>{
+          const d = st[t+'_'+n];
+          return `<div class="month-item">• ${n}${d?.horario?` <span class="time-tag">${d.horario}</span>`:''}</div>`;
+        }).join('')
+      : '<div class="month-empty">Sin actividades</div>');
+    calGrid.appendChild(div);
+  });
+}
+
+function renderResumen() {
+  const st = getState();
+  const lists = getLists();
+  const rem = getReminders();
+  const allKeys = [...lists.operativos.map(n=>'operativos_'+n), ...lists.deportivas.map(n=>'deportivas_'+n)];
+  const total = allKeys.length;
+  let pend=0, prog=0, done=0;
+  allKeys.forEach(k => {
+    const e = st[k]?.estado || 'pendiente';
+    if(e==='realizado') done++; else if(e==='en progreso') prog++; else pend++;
+  });
+  const asig = allKeys.filter(k=>st[k]?.mes).length;
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="num" style="color:var(--purple)">${total}</div><div class="lbl">Total</div></div>
+    <div class="stat-card"><div class="num" style="color:#c53030">${pend}</div><div class="lbl">Pendientes</div></div>
+    <div class="stat-card"><div class="num" style="color:#92400e">${prog}</div><div class="lbl">En progreso</div></div>
+    <div class="stat-card"><div class="num" style="color:#276749">${done}</div><div class="lbl">Realizadas</div></div>
+  `;
+  const pct = total>0 ? Math.round((done/total)*100) : 0;
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progText').textContent = `${done} de ${total} completadas (${pct}%) — ${asig} con mes asignado`;
+
+  // Próximos recordatorios
+  const remList = document.getElementById('remindList');
+  const upcoming = Object.entries(rem)
+    .map(([key, r]) => ({ key, ...r, when: new Date(r.date + 'T' + r.time + ':00') }))
+    .filter(r => r.when > Date.now())
+    .sort((a,b) => a.when - b.when)
+    .slice(0, 5);
+  if(!upcoming.length) {
+    remList.innerHTML = '<div class="empty-state" style="padding:20px"><div class="es-icon">🔔</div><p>No hay recordatorios próximos.<br>Pulsa 🔔 en cualquier actividad para agregar uno.</p></div>';
+    return;
+  }
+  remList.innerHTML = upcoming.map(r => {
+    const nombre = r.key.split('_').slice(1).join('_');
+    return `<div class="remind-item">
+      <div>
+        <div class="ri-name">${nombre}</div>
+        <div class="ri-time">📅 ${r.date} ⏰ ${r.time}</div>
+        ${r.msg ? `<div class="ri-time">"${r.msg}"</div>` : ''}
+      </div>
+      <span class="ri-badge badge-pend">Próximo</span>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() {
+  const lists = getLists();
+  renderList('listOperativos', lists.operativos, 'operativos');
+  renderList('listDeportivas', lists.deportivas, 'deportivas');
+  if(currentTab === 'calendario') renderCalendar();
+  if(currentTab === 'resumen') renderResumen();
+}
+
+// ── PWA Install ───────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+function installApp() {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('installBanner').style.display = 'none';
+  });
+}
+
+// ── Service Worker ────────────────────────────────────────────
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    console.log('SW registered');
+    rescheduleAll();
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────
+renderAll();
+if(Notification.permission === 'granted') rescheduleAll();
+</script>
+</body>
+</html>
